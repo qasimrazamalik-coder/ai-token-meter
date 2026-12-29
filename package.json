@@ -1,0 +1,17 @@
+{
+  "name": "ai-token-meter",
+  "version": "0.1.0",
+  "description": "Count every token you use in Claude Code, OpenAI Codex, Gemini CLI and OpenCode. Live dashboard, CLI and MCP server. Local and private.",
+  "type": "module",
+  "bin": { "ai-token-meter": "src/cli.mjs" },
+  "exports": "./src/meter.mjs",
+  "files": ["src", "skills", "AGENTS.md", "llms.txt"],
+  "engines": { "node": ">=18.17" },
+  "scripts": { "test": "node --test test/*.test.mjs", "start": "node src/cli.mjs serve" },
+  "keywords": ["claude-code", "codex", "gemini-cli", "opencode", "token-usage", "token-counter", "ai-usage", "llm", "mcp", "mcp-server", "usage-tracker", "rate-limits", "dashboard", "cli"],
+  "homepage": "https://qasimrazamalik-coder.github.io/ai-token-meter/",
+  "repository": { "type": "git", "url": "git+https://github.com/qasimrazamalik-coder/ai-token-meter.git" },
+  "bugs": "https://github.com/qasimrazamalik-coder/ai-token-meter/issues",
+  "author": "Qasim Raza Malik (https://github.com/qasimrazamalik-coder)",
+  "license": "MIT"
+}

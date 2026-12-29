@@ -1,0 +1,12 @@
+# ai-token-meter
+
+> Free, open-source tool that counts tokens used in Claude Code, OpenAI Codex, Gemini CLI and OpenCode from logs on the user's computer. Live dashboard, command-line report and MCP server. Node.js 18.17 or later, no dependencies, no uploads, MIT license.
+
+Run it with `npx github:qasimrazamalik-coder/ai-token-meter`. Add `serve` for the dashboard, `--json` for JSON, or `mcp` for the MCP server. It does not count chat websites, cloud sessions or other computers.
+
+## Docs
+
+- [README](https://github.com/qasimrazamalik-coder/ai-token-meter/blob/main/README.md): setup, supported tools, accuracy, privacy and FAQ
+- [Agent guide](https://github.com/qasimrazamalik-coder/ai-token-meter/blob/main/AGENTS.md): how an AI agent runs it or changes the code
+- [Agent skill](https://github.com/qasimrazamalik-coder/ai-token-meter/blob/main/skills/ai-token-meter/SKILL.md): ready-made skill file
+- [Website](https://qasimrazamalik-coder.github.io/ai-token-meter/): overview and common questions

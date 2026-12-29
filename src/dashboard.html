@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI token meter</title><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171513);--ink:light-dark(#171411,#f4f0ea);--mute:light-dark(#625c55,#b0a79c);--line:light-dark(#dedad4,#3a3531);--band:light-dark(#efece7,#211e1b);--hot:light-dark(#c8371e,#f0674b);--bar:light-dark(#8d857b,#857c72)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.wrap{max-width:1160px;margin:auto;padding:0 max(16px,4vw)}
+h1,h2,p{margin:0}h1{font-size:clamp(28px,4vw,38px);line-height:1.05;letter-spacing:-.02em}h2{font-size:22px;line-height:1.2;letter-spacing:-.01em}
+.mute{color:var(--mute)}[hidden]{display:none!important}
+button,.btn{font:inherit;font-weight:500;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{border-color:var(--ink)}button:disabled{opacity:.35;cursor:default;border-color:var(--line)}
+.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="empty">
+<style>
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;padding-block:32px 24px}
+header p{margin-top:6px}
+#tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-block:1px solid var(--line)}
+#tabs button{border:0;border-radius:0;text-align:left;padding:14px 12px;border-bottom:3px solid transparent}
+#tabs button:hover{background:var(--band)}
+#tabs span{display:block;font-size:14px;color:var(--mute)}#tabs b{font-size:24px;line-height:1.2;letter-spacing:-.02em}
+#tabs [aria-pressed=true]{border-bottom-color:var(--hot)}#tabs [aria-pressed=true] span{color:var(--ink)}
+@media(max-width:760px){#tabs{grid-template-columns:repeat(3,minmax(0,1fr))}#tabs b{font-size:20px}}
+</style>
+<div class="wrap">
+<header>
+  <div><h1>AI token meter</h1><p class="mute" id="source">Counting your tokens</p></div>
+</header>
+<div id="tabs" class="data" role="group" aria-label="Time period"></div>
+<style>
+body.empty .data{display:none!important}
+#limits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,4vw,48px);padding-block:22px;border-bottom:1px solid var(--line)}
+#limits b{display:block;font-size:22px;line-height:1.25;letter-spacing:-.01em}#limits span,#limits small{color:var(--mute);font-size:14px;display:block}
+.meter{height:10px;background:var(--band);border-radius:4px;margin:7px 0 6px;overflow:hidden}.meter i{display:block;height:100%;background:var(--bar)}.meter.high i{background:var(--hot)}
+#limits button{margin-top:8px}
+@media(max-width:760px){#limits{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="limits" class="data" aria-label="Plan limits and first use">
+  <div id="l5"></div><div id="l7"></div><div id="since"></div><div id="more" style="display:contents"></div>
+</section>
+</div>
+
+<style>
+.seg{display:flex;flex-wrap:wrap;gap:8px;padding-top:24px}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.view{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:clamp(28px,4vw,56px);padding-block:28px 44px}
+.top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:start}
+.nav{display:flex;gap:8px}.nav button{width:44px;padding:0}
+#big{font-size:clamp(34px,5vw,48px);font-weight:700;line-height:1.05;letter-spacing:-.03em}
+#plot{position:relative;margin-top:18px}#svg{display:block;width:100%;height:290px;touch-action:pan-y}
+#svg text{fill:var(--mute);font-size:13px}
+#tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:6px;padding:6px 10px;font-size:14px;line-height:1.35;white-space:nowrap}
+#none{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center}
+.opt{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;margin-top:10px}
+label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}input[type=checkbox]{width:20px;height:20px;accent-color:var(--hot)}
+.rank{margin-top:14px}
+.rank button{display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:9px 8px;margin-inline:-8px;width:calc(100% + 16px)}
+.rank button:hover,.rank [aria-pressed=true]{background:var(--band)}
+.row{display:flex;justify-content:space-between;gap:12px}.track{display:block;height:10px;margin:5px 0 4px}
+.track i{display:block;height:100%;min-width:2px;background:var(--bar);border-radius:0 4px 4px 0}.first .track i{background:var(--hot)}
+.rank small{font-size:14px;font-weight:400;color:var(--mute)}
+@media(max-width:820px){.view{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="wrap data">
+<div class="seg" id="srcs" role="group" aria-label="Where the tokens were used"></div>
+<div class="view">
+  <section aria-label="Tokens over time">
+    <div class="top"><div><p class="mute" id="when"></p><p id="big"></p><p class="mute" id="delta"></p></div>
+      <div class="nav"><button id="prev" aria-label="Earlier period">←</button><button id="next" aria-label="Later period">→</button></div></div>
+    <div id="plot"><svg id="svg" tabindex="0" role="img" aria-label="Bar chart of tokens over time. Use the arrow keys to read each bar."></svg><div id="tip" hidden></div><div id="none" hidden><span>No tokens used in this period</span><button id="jump">Go to latest activity</button></div></div>
+    <div class="opt"><label><input type="checkbox" id="cache" checked>Include cached tokens</label><button id="copy">Copy summary</button><button id="clear" hidden>Show everything</button></div>
+  </section>
+  <section aria-label="Models"><h2 id="winner"></h2><div id="models" class="rank"></div></section>
+</div>
+<style>.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,4vw,56px);padding-block:0 44px}.pair ul{list-style:none;margin:10px 0 0;padding:0}.pair li{padding:12px 0;border-bottom:1px solid var(--line)}.pair li span{color:var(--mute);font-size:15px}@media(max-width:820px){.pair{grid-template-columns:minmax(0,1fr)}}</style>
+<div class="pair"><section aria-label="Projects"><h2>Projects</h2><div id="projects" class="rank"></div></section>
+<section aria-label="Tools"><h2>Tools</h2><div id="tools" class="rank"></div></section></div>
+</main>
+
+<style>
+.band{background:var(--band);padding-block:36px 40px}
+#kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:20px}
+#kinds b{display:block;font-size:28px;line-height:1.2;letter-spacing:-.02em}#kinds p{font-size:15px;color:var(--mute)}
+#kinds strong{font-weight:500}
+details{margin-top:26px;border-top:1px solid var(--line)}summary{min-height:44px;padding-top:12px;font-weight:500;cursor:pointer}
+.scroll{overflow:auto;max-height:360px}table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);font-weight:400}th{color:var(--mute)}td:first-child,th:first-child{text-align:left}
+@media(max-width:760px){#kinds{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}td,th{padding-inline:4px}}
+</style>
+<div class="band data"><div class="wrap">
+  <h2>What the tokens were spent on</h2><div id="kinds"></div>
+  <details><summary>Show the chart as a table</summary><div class="scroll"><table><thead><tr><th>Time</th><th>Tokens</th><th>Replies</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+</div></div>
+
+<style>
+#load{display:grid;align-items:start;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(28px,4vw,56px);padding-block:44px 56px;scroll-margin-top:16px}#load details{margin:0}#drop{margin:8px 0 14px}
+#load ol{padding-left:20px;margin:14px 0 0}#load li{margin-bottom:12px}
+.path{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}code{background:var(--band);border-radius:6px;padding:9px 12px;font-size:14px;overflow-wrap:anywhere}
+#drop{border:2px dashed var(--bar);border-radius:12px;padding:28px 20px;display:grid;gap:12px;align-content:center;justify-items:center;text-align:center}
+#drop.over{border-color:var(--hot);background:var(--band)}
+.notes p{margin-top:12px;color:var(--mute);max-width:66ch;font-size:15px}
+.notes strong{color:var(--ink);font-weight:500}
+@media(max-width:820px){#load{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+#cover{margin:8px 0 0;padding:0;list-style:none}#cover li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:12px 0;border-bottom:1px solid var(--line)}
+#cover b{font-weight:500}#cover span{grid-column:1/-1;color:var(--mute);font-size:15px}#cover a{color:inherit}
+#prog{height:10px;border-radius:4px;background:var(--band);overflow:hidden;margin-top:14px}#prog i{display:block;height:100%;width:0;background:var(--hot)}
+</style>
+<section class="wrap" id="load"><div><h2>What is counted</h2><ul id="cover"></ul></div><div class="notes"><h2>How the numbers are made</h2><p>Every count comes from logs the tools keep on this computer. A repeated log line is counted once, and cached input is kept apart from new input.</p><p>Claude Code deletes old logs. Those days are filled in from its daily summary, with cached tokens estimated.</p><p>Chats on websites and phones, cloud sessions and other computers are not in these logs. Totals can differ from your bill.</p><p id="live" role="status"></p></div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const P=[['minute','This minute'],['hour','This hour'],['day','Today'],['week','This week'],['month','This month'],['all','All time']];
+const TOOL={claude:'Claude Code',claudeapp:'Claude app tasks',codex:'Codex',gemini:'Gemini CLI',opencode:'OpenCode'};
+const K=[['New input','Your messages, files and tool results',2],['Output','What the model wrote back',3],['Cache writes','Context saved for reuse',4],['Cache reads','Saved context read again',5]];
+// a record is [time, model, input, output, cacheWrite, cacheRead, source (c Code, a app), replies]
+let base=[],recs=[],lim=null,live=false,own=false,asof=Date.now(),bars=[],hover=-1,S={p:'day',off:0,cache:true,m:'',s:'',j:''};
+try{Object.assign(S,JSON.parse(localStorage.getItem('ctu-view')||'{}'),{off:0,m:'',j:''})}catch{}
+if(!P.some(x=>x[0]===S.p))S.p='day';
+const fmt=n=>n<1000?String(Math.round(n)):n<999500?+(n/1e3).toPrecision(3)+'K':n<999.5e6?+(n/1e6).toPrecision(3)+'M':+(n/1e9).toPrecision(3)+'B';
+const full=n=>n.toLocaleString(),tok=r=>r[2]+r[3]+(S.cache?r[4]+r[5]:0);
+const d8=(t,o)=>new Date(t).toLocaleDateString([],o),hm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const MD={month:'short',day:'numeric'};
+function name(id){
+  if(!/^claude-/.test(id))return id;
+  const a=id.slice(7).replace(/\[.*$/,'').replace(/-(\d{8}|latest)/g,'').split('-');
+  return [...a.filter(x=>!/^\d/.test(x)).map(x=>x[0]?.toUpperCase()+x.slice(1)),a.filter(x=>/^\d/.test(x)).join('.')].filter(Boolean).join(' ')||id;
+}
+// edges of every bar in a period, in local time
+function edges(p,off){
+  const a=new Date(asof),y=a.getFullYear(),m=a.getMonth(),d=a.getDate(),h=a.getHours(),n=a.getMinutes(),seq=(c,f)=>Array.from({length:c+1},(_,i)=>+f(i));
+  if(p==='minute'){const s=+new Date(y,m,d,h,n)+off*6e4;return seq(12,i=>s+i*5e3)}
+  if(p==='hour'){const s=+new Date(y,m,d,h)+off*36e5;return seq(60,i=>s+i*6e4)}
+  if(p==='day')return seq(24,i=>new Date(y,m,d+off,i));
+  if(p==='week'){const w=d-(a.getDay()+6)%7+off*7;return seq(7,i=>new Date(y,m,w+i))}
+  if(p==='month'){const c=new Date(y,m+off+1,0).getDate();return seq(c,i=>new Date(y,m+off,1+i))}
+  const f=new Date(recs.length?recs[0][0]:asof),days=(asof-f)/864e5,Y=f.getFullYear(),M=f.getMonth(),D=f.getDate();
+  const mk=days<=62?i=>new Date(Y,M,D+i):days<=400?i=>new Date(Y,M,D-(f.getDay()+6)%7+i*7):i=>new Date(Y,M+i,1);
+  const e=[];let i=0;do e.push(+mk(i++));while(e[e.length-1]<=asof);if(e.length<2)e.push(+mk(i));return e;
+}
+function step(p,e){return p==='all'?(e[1]-e[0]<2*864e5?'day':e[1]-e[0]<10*864e5?'weekof':'mon'):{minute:'sec',hour:'min',day:'hr',week:'day',month:'day'}[p]}
+function lab(t,s,long){
+  if(s==='sec')return new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});
+  if(s==='min')return hm(t);
+  if(s==='hr')return long?hm(t)+' to '+hm(t+36e5):new Date(t).toLocaleTimeString([],{hour:'numeric'});
+  if(s==='mon')return d8(t,{month:'short',year:'numeric'});
+  if(s==='weekof')return(long?'Week of ':'')+d8(t,MD);
+  return d8(t,long?{weekday:'short',...MD}:S.p==='week'?{weekday:'short'}:MD);
+}
+function title(p,off,e){
+  const s=e[0],l=e[e.length-1]-1;
+  if(p==='minute')return d8(s,MD)+', '+hm(s);
+  if(p==='hour')return d8(s,MD)+', '+hm(s)+' to '+hm(l+1);
+  if(p==='day')return off===-1?'Yesterday, '+d8(s,MD):d8(s,{weekday:'long',...MD});
+  if(p==='week')return d8(s,MD)+' to '+d8(l,MD);
+  if(p==='month')return d8(s,{month:'long',year:'numeric'});
+  return recs.length?'Since '+d8(recs[0][0],{...MD,year:'numeric'}):'All time';
+}
+const at=t=>{let a=0,b=recs.length;while(a<b){const m=a+b>>1;recs[m][0]<t?a=m+1:b=m}return a},between=(a,b)=>recs.slice(at(a),at(b)),cnt=l=>l.reduce((t,r)=>t+r[7],0),sum=l=>l.reduce((t,r)=>t+tok(r),0),pick=l=>S.m||S.j?l.filter(r=>(!S.m||r[1]===S.m)&&(!S.j||proj(r)===S.j)):l;
+const isChat=r=>/ estimated$/.test(r[1]),proj=r=>r[8]||'Unknown project';
+let info={};
+// change a block only when it differs, and keep keyboard focus where it was
+function put(id,html){const e=$(id);if(e._h===html)return;const f=e.contains(document.activeElement)?document.activeElement.dataset:null,k=f&&(f.p?['p',f.p]:f.m?['m',f.m]:f.j?['j',f.j]:null);e._h=html;e.innerHTML=html;if(k)[...e.querySelectorAll('button')].find(b=>b.dataset[k[0]]===k[1])?.focus()}
+const inDays=t=>{const m=Math.max(1,Math.round((t-Date.now())/6e4));return m<60?`in ${m} min`:m<1440?`in ${Math.floor(m/60)} h ${m%60} min`:`on ${d8(t,{weekday:'short',...MD})} at ${hm(t)}`};
+function limits(){
+  const L=[];for(const[k,l]of Object.entries(lim||{}))for(const w of l.windows)L.push([k,l.at,w]);
+  const one=(id,x)=>{if(!x)return put(id,`<span>${id==='l5'?'Limits':''}</span><b>${id==='l5'?'Not reported':''}</b><small>${id==='l5'?'Codex reports limits in its logs. For Claude, see the README':''}</small>`);
+    const[k,at,w]=x,days=w.minutes>=1440,from=k,end=w.resetsAt,len=(w.minutes||300)*6e4,gone=end&&end<Date.now(),pc=gone?0:Math.min(100,w.usedPercent);let sub=gone?'It has reset since the last report':end?`Resets ${inDays(end)}. `:'';
+    if(!gone&&end){const go=Date.now()-(end-len),f=end-len+go*100/pc;if(pc>=5&&pc<100&&go>len*.1&&f<end)sub+=`At this pace it is full ${inDays(f)}. `;const old=Math.round((Date.now()-at)/6e4);sub+=old<2?'Updated just now':old<60?`Updated ${old} min ago`:`Updated ${d8(at,MD)} at ${hm(at)}`}
+    put(id,`<span>${esc((TOOL[k]||k).replace(' Code',''))} ${days?Math.round(w.minutes/1440)+'-day':Math.round((w.minutes||300)/60)+'-hour'} limit</span><b>${gone?'Reset':Math.round(pc)+'% used'}</b><div class="meter${pc>=80?' high':''}"><i style="width:${pc}%"></i></div><small>${esc(sub)}</small>`)};
+  const ex=L.length>2?L.slice(2):[];one('l5',L[0]);one('l7',L[1]);$('more').innerHTML=ex.map((_,i)=>`<div id="lx${i}"></div>`).join('');ex.forEach((x,i)=>one('lx'+i,x));
+  const f=recs[0]?.[0],days=new Set(recs.map(r=>new Date(r[0]).toDateString())).size;
+  put('since',f?`<span>First recorded use</span><b>${esc(d8(f,{...MD,year:'numeric'}))}</b><small>${full(Math.floor((asof-f)/864e5))} days ago. Active on ${full(days)} ${days===1?'day':'days'}, averaging ${fmt(sum(recs)/days)} tokens each</small>`:'<span>First recorded use</span><b>None yet</b>');
+}
+function render(keep){
+  const all0=merged();document.body.classList.toggle('empty',!all0.length);if(!live&&all0.length)asof=Math.max(Date.now(),all0[all0.length-1][0]);cover();recs=S.s?all0.filter(r=>r[6]===S.s):all0;
+  put('srcs',[['','All tools'],...[...new Set(all0.map(r=>r[6]))].map(k=>[k,TOOL[k]||k])].map(([k,n])=>`<button data-s="${esc(k)}" aria-pressed="${k===S.s}">${esc(n)}</button>`).join(''));
+  try{localStorage.setItem('ctu-view',JSON.stringify({p:S.p,cache:S.cache,s:S.s}))}catch{}
+  $('cache').checked=S.cache;
+  put('tabs',P.map(([k,n])=>{const e=edges(k,0);return`<button data-p="${k}" aria-pressed="${k===S.p}"><span>${n}</span><b>${fmt(sum(between(e[0],e[e.length-1])))}</b></button>`}).join(''));limits();
+  const e=edges(S.p,S.off),s=step(S.p,e),end=e[e.length-1],inP=between(e[0],end),list=pick(inP),total=sum(list);
+  bars=e.slice(0,-1).map((t,i)=>({t,end:e[i+1],n:0,c:0,s}));
+  let j=0;for(const r of list){while(r[0]>=bars[j].end)j++;bars[j].n+=tok(r);bars[j].c+=r[7]}
+  $('when').textContent=title(S.p,S.off,e);
+  $('big').textContent=fmt(total)+' tokens';
+  let dl=S.m||S.j?[S.m,S.j].filter(Boolean).join(', ')+' only. ':'';const rc=cnt(list);dl+=full(rc)+(rc===1?' reply':' replies');
+  if(S.p!=='all'){const q=edges(S.p,S.off-1),was=sum(pick(between(q[0],Math.min(q[q.length-1],q[0]+Math.min(end,asof+1)-e[0]))));
+    if(was&&total){const c=Math.round((total/was-1)*100),part=end>asof?' at this point':'';dl+=c?`, ${c>300?(total/was).toFixed(1)+' times':Math.abs(c)+'%'+(c>0?' more than':' less than')} the ${S.p} before${part}`:`, the same as the ${S.p} before${part}`}}
+  $('delta').textContent=dl;
+  $('prev').disabled=S.p==='all'||!recs.length||e[0]<=recs[0][0];$('next').disabled=S.p==='all'||S.off>=0;
+  $('none').hidden=total>0;$('jump').hidden=!recs.length||!!S.m||!!S.j;$('clear').hidden=!S.m&&!S.j;
+  const by=new Map;for(const r of S.j?inP.filter(r=>proj(r)===S.j):inP){const o=by.get(r[1])||[0,0];o[0]+=tok(r);o[1]+=r[7];by.set(r[1],o)}
+  const rank=[...by].sort((a,b)=>b[1][0]-a[1][0]),all=[...by.values()].reduce((t,o)=>t+o[0],0),max=rank[0]?.[1][0]||1;
+  $('winner').textContent=rank.length?`${rank[0][0]} was used most`:'No model used in this period';
+  put('models',rank.map(([m,[n,c]],i)=>`<button data-m="${esc(m)}" aria-pressed="${m===S.m}" class="${i?'':'first'}"><span class="row"><span>${esc(m)}</span><span>${all?(n/all*100).toFixed(n/all<.1?1:0):0}%</span></span><span class="track"><i style="width:${n/max*100}%"></i></span><small>${fmt(n)} tokens, ${full(c)} ${c===1?'reply':'replies'}</small></button>`).join(''));
+  const pj=new Map;for(const r of S.m?inP.filter(r=>r[1]===S.m):inP){const k=proj(r),o=pj.get(k)||[0,0];o[0]+=tok(r);o[1]+=r[7];pj.set(k,o)}
+  const pr=[...pj].sort((a,b)=>b[1][0]-a[1][0]),pt=pr.reduce((t,x)=>t+x[1][0],0)||1;
+  put('projects',pr.slice(0,8).map(([m,[n,c]],i)=>`<button data-j="${esc(m)}" aria-pressed="${m===S.j}" class="${i?'':'first'}"><span class="row"><span>${esc(m)}</span><span>${(n/pt*100).toFixed(n/pt<.1?1:0)}%</span></span><span class="track"><i style="width:${n/(pr[0][1][0]||1)*100}%"></i></span><small>${fmt(n)} tokens</small></button>`).join('')+(pr.length>8?`<p class="mute">and ${pr.length-8} more projects</p>`:''));
+  const tv=new Map;for(const r of pick(inP))tv.set(r[6],(tv.get(r[6])||0)+tok(r));const tl=[...tv].sort((a,b)=>b[1]-a[1]),tt=tl.reduce((a,x)=>a+x[1],0)||1;
+  put('tools',tl.map(([k,n],i)=>`<button data-s="${esc(k)}" aria-pressed="${k===S.s}" class="${i?'':'first'}"><span class="row"><span>${esc(TOOL[k]||k)}</span><span>${(n/tt*100).toFixed(n/tt<.1?1:0)}%</span></span><span class="track"><i style="width:${n/(tl[0][1]||1)*100}%"></i></span><small>${fmt(n)} tokens</small></button>`).join(''));
+  $('kinds').innerHTML=K.map(([n,t,i])=>`<div><strong>${n}</strong><b>${fmt(list.reduce((a,r)=>a+r[i],0))}</b><p>${t}</p></div>`).join('');
+  $('rows').innerHTML=bars.map(b=>`<tr><td>${esc(lab(b.t,s,1))}</td><td>${full(b.n)}</td><td>${full(b.c)}</td></tr>`).join('');
+  info={total,rank,all,when:$('when').textContent};const hv=keep===true?hover:-1;hover=-1;$('tip').hidden=true;if(hv>=0&&hv<bars.length)show(hv);else draw();
+}
+let geo={};
+function draw(){
+  const v=$('svg'),W=v.clientWidth,H=290,L=52,B=28,T=12;if(!W||!bars.length)return;
+  const top=Math.max(...bars.map(b=>b.n),1),mag=10**Math.floor(Math.log10(top/3)),st=Math.max(1,[1,2,5,10].map(x=>x*mag).find(x=>top/x<=4)||mag*10),mx=Math.ceil(top/st)*st;
+  const w=(W-L)/bars.length,y=n=>H-B-n/mx*(H-B-T),gap=w>8?2:w>3?1:0,bw=Math.min(w-gap,44);geo={L,w,W};
+  let o='';if(bars.some(b=>b.n))for(let g=0;g<=mx+st/2;g+=st)o+=`<line x1="${L}" x2="${W}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)"/><text x="${L-8}" y="${y(g)+4}" text-anchor="end">${fmt(g)}</text>`;
+  const long=S.p==='minute'?96:74,ev=Math.max(1,Math.ceil(long/w));
+  bars.forEach((b,i)=>{const x=L+i*w+(w-bw)/2,h=H-B-y(b.n),r=Math.min(4,bw/2,h);
+    if(h>0)o+=`<path data-i="${i}" fill="${hover<0||hover===i?'var(--hot)':'var(--bar)'}" d="M${x} ${H-B}v${-(h-r)}q0 ${-r} ${r} ${-r}h${bw-2*r}q${r} 0 ${r} ${r}v${h-r}z"/>`;
+    const c=L+(i+.5)*w;if(i%ev===0&&c+long/2<W+14)o+=`<text x="${c}" y="${H-7}" text-anchor="${i===0&&w<long?'start':'middle'}">${esc(lab(b.t,b.s))}</text>`});
+  v.innerHTML=o;
+}
+function show(i){
+  i=Math.max(0,Math.min(bars.length-1,i));if(i===hover)return;hover=i;const b=bars[i],t=$('tip');
+  t.innerHTML=`${esc(lab(b.t,b.s,1))}<br><b>${full(b.n)} tokens</b>`;t.hidden=false;
+  t.style.left=Math.max(0,Math.min(geo.W-t.offsetWidth,geo.L+(i+.5)*geo.w-t.offsetWidth/2))+'px';draw();
+}
+const hide=()=>{hover=-1;$('tip').hidden=true;draw()};
+$('svg').onpointermove=$('svg').onpointerdown=e=>show(Math.floor((e.clientX-$('svg').getBoundingClientRect().left-geo.L)/geo.w));
+$('svg').onpointerleave=$('svg').onblur=hide;
+$('svg').onkeydown=e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){e.preventDefault();show(hover<0?(k>0?0:bars.length-1):hover+k)}};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){S.p=b.dataset.p;S.off=0;render();$('tabs').querySelector(`[data-p=${S.p}]`).focus()}};
+$('models').onclick=e=>{const b=e.target.closest('button');if(b){S.m=S.m===b.dataset.m?'':b.dataset.m;render()}};
+$('srcs').onclick=e=>{const b=e.target.closest('button');if(b){S.s=b.dataset.s;S.m=S.j='';render()}};
+$('tools').onclick=e=>{const b=e.target.closest('button');if(b){S.s=S.s===b.dataset.s?'':b.dataset.s;S.m=S.j='';render()}};
+$('clear').onclick=()=>{S.m=S.j='';render()};
+$('projects').onclick=e=>{const b=e.target.closest('button');if(b){S.j=S.j===b.dataset.j?'':b.dataset.j;render()}};
+$('prev').onclick=()=>{S.off--;render()};$('next').onclick=()=>{S.off++;render()};
+$('cache').onchange=e=>{S.cache=e.target.checked;render()};
+$('jump').onclick=()=>{const t=recs[recs.length-1][0];S.off=0;while(edges(S.p,S.off)[0]>t&&S.off>-6e5){const g=edges(S.p,S.off)[0]-t;S.off-=S.p==='minute'?Math.max(1,Math.floor(g/6e4)):S.p==='hour'?Math.max(1,Math.floor(g/36e5)):1}render()};
+async function copy(b,t){const w=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{b.textContent='Copy was blocked'}setTimeout(()=>b.textContent=w,1600)}
+$('copy').onclick=e=>copy(e.target,[`AI token usage`,`${info.when}: ${full(info.total)} tokens${S.m?' on '+S.m:''}${S.cache?'':', cache excluded'}`,...info.rank.map(([m,[n]])=>`${m}: ${full(n)} (${info.all?Math.round(n/info.all*100):0}%)`)].join('\n'));
+
+const num=x=>Number.isFinite(+x)&&+x>0?+x:0;
+function merged(){return base}
+function cover(){const all=base,li=(n,v,t)=>`<li><b>${n}</b><b>${v}</b><span>${t}</span></li>`;
+  put('cover',Object.entries(TOOL).map(([k,n])=>{const l=all.filter(r=>r[6]===k),t=l.reduce((a,r)=>a+r[2]+r[3]+r[4]+r[5],0),c=cnt(l);return li(n,l.length?fmt(t):'–',l.length?`${full(c)} ${c===1?'reply':'replies'} since ${d8(l[0][0],{...MD,year:'numeric'})}`:'None found on this computer')}).join(''))}
+async function loop(){try{const d=await(await fetch('/data')).json();base=d.recs;lim=d.limits;live=own=true;asof=Date.now();$('source').textContent=(base.length?'Live. Checked at ':'No token logs found on this computer yet. Checked at ')+new Date().toLocaleTimeString();$('live').textContent=d.notes.join(' ');render(true)}
+  catch{$('source').textContent='The counter has stopped. Run ai-token-meter serve again.'}setTimeout(loop,4000)}
+render();loop();
+const ro=new ResizeObserver(()=>{hover=-1;$('tip').hidden=true;draw()});ro.observe($('svg'));
+}
+</script>
+</body>
+</html>
