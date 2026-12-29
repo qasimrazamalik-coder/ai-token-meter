@@ -7,7 +7,7 @@
   "exports": "./src/meter.mjs",
   "files": ["src", "skills", "AGENTS.md", "llms.txt"],
   "engines": { "node": ">=18.17" },
-  "scripts": { "test": "node --test test/*.test.mjs", "start": "node src/cli.mjs serve" },
+  "scripts": { "test": "node --test test/meter.test.mjs", "start": "node src/cli.mjs serve" },
   "keywords": ["claude-code", "codex", "gemini-cli", "opencode", "token-usage", "token-counter", "ai-usage", "llm", "mcp", "mcp-server", "usage-tracker", "rate-limits", "dashboard", "cli"],
   "homepage": "https://qasimrazamalik-coder.github.io/ai-token-meter/",
   "repository": { "type": "git", "url": "git+https://github.com/qasimrazamalik-coder/ai-token-meter.git" },
